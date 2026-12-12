@@ -14,7 +14,7 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT"
 authors = ["KB-Desk contributors"]
-repository = ""
+repository = "https://github.com/mylab12345/KB-Desk"
 
 [workspace.dependencies]
 kbdesk-core = { path = "crates/kbdesk-core" }
