@@ -213,12 +213,15 @@
 
   function beginHandshake() {
     if (!pendingCreds) return;
-    if (!K || !K.hasSecureRandom()) {
-      sessionError("Secure random key generation is unavailable in this browser context — open this page over HTTPS (or http://localhost) and try again.");
+    if (!K) {
+      sessionError("crypto.js failed to load — check the web server, then reload the page.");
       return;
     }
     try {
-      const kp = K.generateKeyPair();
+      // K.randomBytes throws here with a clear message when the context lacks
+      // secure randomness (non-HTTPS); generateKeypair() would too.
+      K.randomBytes(16);
+      const kp = K.generateKeypair();
       ephSecret = kp.secret; myPub = kp.publicKey; myNonce = K.randomBytes(16);
       rxBuf = new Uint8Array(0); hsState = "waitHello";
       clearTimeout(hsWatchdog);
@@ -263,18 +266,23 @@
         return;
       }
       hostId = msg.Hello.id || "";
-      sendControlPlain({ KeyExchangeInit: { pubkey: K.hexEncode(myPub), nonce: K.hexEncode(myNonce) } });
+      sendControlPlain({ KeyExchangeInit: { pubkey: K.hex(myPub), nonce: K.hex(myNonce) } });
       hsState = "waitReply";
     } else if (msg.KeyExchangeReply && hsState === "waitReply") {
-      const hostPub = K.hexDecode(msg.KeyExchangeReply.pubkey);
-      const hostNonce = K.hexDecode(msg.KeyExchangeReply.nonce);
-      const s = K.deriveSession(ephSecret, hostPub, myPub, hostPub, myNonce, hostNonce, hostId, pendingCreds.password, true);
-      if (!K.ctEq(K.hexDecode(msg.KeyExchangeReply.confirm), s.peerConfirm)) {
+      const hostPub = K.unhex(msg.KeyExchangeReply.pubkey);
+      const hostNonce = K.unhex(msg.KeyExchangeReply.nonce);
+      const s = K.deriveSession({
+        mySecret: ephSecret, peerPublic: hostPub,
+        clientPublic: myPub, hostPublic: hostPub,
+        clientNonce: myNonce, hostNonce, hostId,
+        password: pendingCreds.password, iAmViewer: true,
+      });
+      if (!K.ctEq(K.unhex(msg.KeyExchangeReply.confirm), s.peerConfirm)) {
         sessionError("Host authentication failed — wrong password, or someone is impersonating the host. Nothing was sent.");
         return;
       }
       txCipher = s.send; rxCipher = s.recv;
-      sendControlPlain({ KeyExchangeFinish: { confirm: K.hexEncode(s.myConfirm) } });
+      sendControlPlain({ KeyExchangeFinish: { confirm: K.hex(s.myConfirm) } });
       hsState = "waitAuth";
     } else if (msg.Error) {
       sessionError(String(msg.Error));

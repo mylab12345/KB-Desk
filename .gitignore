@@ -15,3 +15,11 @@
 .DS_Store
 /dist
 /packaging/.build
+
+# Python bytecode from the test harness (never commit)
+__pycache__/
+*.pyc
+
+# Launcher-generated TLS material — contains a CA private key; never commit.
+# (Regenerate with `kbdesk up` / `kbdesk serve`; share ca.pem out of band.)
+kbdesk-tls/

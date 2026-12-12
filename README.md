@@ -154,7 +154,11 @@ CI (GitHub Actions, `.github/workflows/ci.yml`) checks the workspace, runs the
 unit tests, builds release binaries, cross-checks Windows/macOS, and runs an
 end-to-end smoke test of the browser path (`tests/e2e/`): a WebSocket client
 drives `kbdesk-web` → relay → a fake host and asserts frames, input, and
-session teardown all arrive intact.
+session teardown all arrive intact. Two extra checks pin the *shipped page* to
+its crypto module and to the reference host: `tests/js/page-contract.test.cjs`
+(asserts `web/index.html` only calls API that `web/crypto.js` really exports)
+and `tests/js/page-interop.test.cjs` (runs the page's exact call sequence
+through a full encrypted session against `tests/e2e/page_host.py`).
 
 ### Rebuilding after code changes
 
@@ -244,7 +248,9 @@ KB_DESK_PASSWORD=mysecret target/release/kbdesk-host --listen --bind 0.0.0.0 --p
     --tls-cert kbdesk-tls/cert.pem --tls-key kbdesk-tls/key.pem
 ```
 
-Useful flags: `--id <id>`, `--fps 15`, `--quality 70`, `--monitor 0`.
+Useful flags: `--id <id>`, `--fps 15`, `--quality 70`, `--monitor 0`
+(monitor switching is not implemented yet — the primary display is always
+captured; see *Limitations*).
 
 ### 3. Viewer
 

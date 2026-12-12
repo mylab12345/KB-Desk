@@ -31,9 +31,17 @@ jobs:
           -p kbdesk-host -p kbdesk-launcher
 
       # The browser page's hand-rolled E2E crypto, pinned to the same test
-      # vectors as the Rust and Python implementations.
+      # vectors as the Rust and Python implementations. The contract test
+      # guards the web/index.html <-> web/crypto.js API seam (it broke once:
+      # the page called names the module never exported, and every unit test
+      # still passed), and the interop test drives the page's exact call
+      # sequence through a full v2 session against the Python reference host.
       - name: Browser crypto tests (pure-JS E2E implementation)
-        run: node tests/js/crypto.test.cjs
+        run: |
+          node tests/js/crypto.test.cjs
+          node tests/js/page-contract.test.cjs
+          pip install --quiet cryptography
+          node tests/js/page-interop.test.cjs
 
       - name: Release build of the browser-control stack
         run: >-

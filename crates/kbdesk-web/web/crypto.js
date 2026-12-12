@@ -315,4 +315,8 @@ const KBCrypto = (() => {
   };
 })();
 
+// Browser pages load this file as a classic script, where a top-level `const`
+// is a global lexical binding but NOT a property of `window` — so attach it
+// explicitly. `web/index.html` reads `window.KBCrypto`.
+if (typeof window !== "undefined") window.KBCrypto = KBCrypto;
 if (typeof module !== "undefined" && module.exports) module.exports = KBCrypto;
